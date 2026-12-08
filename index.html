@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>経過写真アルバム | 陽だまり鍼灸院</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#F6F0E4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="陽だまり">
+<link rel="apple-touch-icon" id="ati" href="icon-192.png">
+<style>
+:root{--iv:#FAF6EE;--be:#EADFCB;--gr:#DAD4CA;--ink:#3A332B;--mu:#8B8173;--ac:#7C6446}
+*{box-sizing:border-box}
+body{margin:0;background:var(--iv);color:var(--ink);font:18px/1.7 "Hiragino Sans","Yu Gothic",sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px;border-bottom:1px solid var(--gr);background:#F6F0E4;position:sticky;top:0;z-index:5}
+.logo{font:600 1.15rem/1.3 "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.08em}
+.logo small{display:block;font:400 .7rem sans-serif;color:var(--mu);letter-spacing:.12em}
+main{max-width:980px;margin:0 auto;padding:24px 20px 80px}
+h2{font:600 1.3rem "Hiragino Mincho ProN","Yu Mincho",serif;margin:32px 0 12px;letter-spacing:.06em}
+.btn{min-height:56px;font:inherit;font-weight:600;border:1px solid var(--gr);background:#fff;color:var(--ink);border-radius:14px;padding:0 20px;cursor:pointer}
+.btn.big{width:100%;margin-top:14px}.btn.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+.btn.on{background:var(--ink);color:#fff;border-color:var(--ink)}.btn.sm{min-height:44px;padding:0 14px;font-size:.9rem}
+.inp{width:100%;min-height:56px;font:inherit;padding:0 16px;border:1px solid var(--gr);border-radius:14px;background:#fff;color:var(--ink)}
+.row{display:flex;justify-content:space-between;width:100%;min-height:64px;align-items:center;margin-top:10px;padding:0 20px;font:inherit;background:#fff;border:1px solid var(--gr);border-radius:14px;color:var(--ink);cursor:pointer}
+.mute{color:var(--mu)}.seg{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}.seg .btn{flex:1;min-width:110px}
+.lbl{margin:20px 0 6px;color:var(--mu);font-size:.9rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:22px}
+.card{background:#fff;border-radius:16px;padding:10px;border:1px solid var(--gr)}
+.card.on{outline:4px solid var(--ac)}
+.card img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;display:block;cursor:pointer;background:var(--be)}
+.meta{font-weight:600;margin:8px 4px 2px}
+textarea{width:100%;font:inherit;font-size:.95rem;border:1px solid var(--gr);border-radius:10px;padding:8px;min-height:70px;background:var(--iv);color:var(--ink)}
+.lnk{background:none;border:0;color:var(--mu);font:inherit;font-size:.85rem;min-height:40px;cursor:pointer}
+canvas{touch-action:none;display:block;margin:0 auto;max-width:100%;max-height:64vh;width:auto;height:auto;border-radius:6px;box-shadow:0 2px 24px #3a332b22;background:#fff}
+.rg{display:block}.rg input{width:100%;height:44px;accent-color:var(--ac)}
+.chk{display:inline-flex;gap:8px;align-items:center;margin-right:22px;min-height:48px}.chk input{width:24px;height:24px;accent-color:var(--ac)}
+.bar{display:flex;gap:10px;flex-wrap:wrap}.bar .btn{flex:1}
+dialog{border:0;border-radius:20px;padding:24px;max-width:600px;width:92%;background:var(--iv);color:var(--ink);font:inherit}
+dialog::backdrop{background:#3a332b88}
+.st{display:flex;gap:12px;align-items:center;margin:10px 0}.st img{width:72px;height:96px;object-fit:cover;border-radius:8px}.st input{min-height:48px;font:inherit;border:1px solid var(--gr);border-radius:10px;padding:0 8px;width:100%}
+#lock{position:fixed;inset:0;background:var(--iv);z-index:99;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+</style></head><body>
+<header><div class="logo">陽だまり鍼灸院<small>emu. by hidamari ・ 経過写真アルバム</small></div>
+<div class="bar" style="flex:none"><button class="btn sm" id="back" data-act="back" hidden>← 戻る</button><button class="btn sm" data-act="settings">設定</button></div></header>
+<main id="app"></main>
+<div id="lock"><div class="logo">陽だまり鍼灸院</div><input class="inp" id="pin" type="password" inputmode="numeric" placeholder="暗証番号" style="max-width:260px"><button class="btn pri" data-act="unlock" style="width:260px">ひらく</button></div>
+<dialog id="dlg"></dialog>
+<input type="file" id="fcam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fpick" accept="image/*" multiple hidden>
+<input type="file" id="fquick" accept="image/*" multiple hidden>
+<input type="file" id="frest" accept=".json" hidden>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* ---------- IndexedDB（端末内保存） ---------- */
+let _db;const open=()=>_db||(_db=new Promise((res,rej)=>{const r=indexedDB.open('hidamari',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('customers',{keyPath:'id'});d.createObjectStore('photos',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+const run=async(st,m,fn)=>{const d=await open();return new Promise((res,rej)=>{const t=d.transaction(st,m);const q=fn(t.objectStore(st));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})};
+const all=st=>run(st,'readonly',s=>s.getAll()),put=(st,v)=>run(st,'readwrite',s=>s.put(v)),del=(st,k)=>run(st,'readwrite',s=>s.delete(k));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const urls=new WeakMap(),url=b=>urls.get(b)||(urls.set(b,URL.createObjectURL(b)),urls.get(b));
+const dstr=t=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const vname=v=>!v?'':v==1?'初回':v+'回目';
+const S={v:'home',cid:null,sel:[],q:''};let C=null;
+/* ---------- 描画（プレビューと保存で共通） ---------- */
+const FM={sq:[1080,1080],p45:[1080,1350],p916:[1080,1920],wide:[1600,1000]};
+const T=()=>({z:1,x:0,y:0,r:0});
+function cover(g,img,x,y,w,h,t){g.save();g.beginPath();g.rect(x,y,w,h);g.clip();const s=Math.max(w/img.width,h/img.height)*t.z;g.translate(x+w/2+t.x*w/100,y+h/2+t.y*h/100);g.rotate(t.r*Math.PI/180);g.scale(s,s);g.drawImage(img,-img.width/2,-img.height/2);g.restore()}
+function pill(g,t,x,y,al,fs,serif){g.font=`600 ${fs}px ${serif?'"Hiragino Mincho ProN","Yu Mincho",serif':'"Hiragino Sans","Yu Gothic",sans-serif'}`;const w=g.measureText(t).width+fs*1.2,h=fs*1.9,px=al=='r'?x-w:al=='c'?x-w/2:x;g.fillStyle='rgba(250,246,238,.9)';g.beginPath();g.roundRect?g.roundRect(px,y,w,h,h/2):g.rect(px,y,w,h);g.fill();g.fillStyle='#3A332B';g.textBaseline='middle';g.fillText(t,px+fs*.6,y+h/2)}
+function draw(g,W,H,c){g.fillStyle='#FAF6EE';g.fillRect(0,0,W,H);const m=c.mode,g2=8;
+ if(m=='side'){const w=(W-g2)/2;cover(g,c.A.img,0,0,w,H,c.ta);cover(g,c.B.img,w+g2,0,w,H,c.tb)}
+ else if(m=='stack'){const h=(H-g2)/2;cover(g,c.A.img,0,0,W,h,c.ta);cover(g,c.B.img,0,h+g2,W,h,c.tb)}
+ else if(m=='slide'){const px=c.pos*W;cover(g,c.B.img,0,0,W,H,c.tb);g.save();g.beginPath();g.rect(0,0,px,H);g.clip();cover(g,c.A.img,0,0,W,H,c.ta);g.restore();g.fillStyle='#FAF6EE';g.fillRect(px-2,0,4,H);g.beginPath();g.arc(px,H/2,W*.03,0,7);g.fill();g.fillStyle='#7C6446';g.font=`${W*.03}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('◀▶',px,H/2);g.textAlign='left'}
+ else{cover(g,c.A.img,0,0,W,H,c.ta);g.globalAlpha=c.op;cover(g,c.B.img,0,0,W,H,c.tb);g.globalAlpha=1}
+ const fs=Math.round(Math.min(W,H)*.03),lt=(n,p)=>{const a=[];if(c.sd&&p.date)a.push(p.date.replace(/-/g,'.'));if(c.sv&&p.visit)a.push(vname(p.visit));return n+(a.length?'  '+a.join('  '):'')};
+ const gap=fs*.8;
+ if(m=='stack'){pill(g,lt('Before',c.A),gap,gap,'l',fs);pill(g,lt('After',c.B),gap,H/2+gap,'l',fs)}
+ else{pill(g,lt('Before',c.A),gap,gap,'l',fs);pill(g,lt('After',c.B),W-gap,gap,'r',fs)}
+ if(c.lg)pill(g,'陽だまり鍼灸院  emu. by hidamari',W/2,H-gap-fs*1.9,'c',fs*.9,true)}
+/* ---------- 画面 ---------- */
+const go=async v=>{S.v=v;$('#back').hidden=v=='home';scrollTo(0,0);await views[v]()};
+const views={
+async home(){const cs=await all('customers'),ps=await all('photos');
+ const lh=()=>cs.filter(c=>c.name.includes(S.q.trim())).sort((a,b)=>a.name.localeCompare(b.name,'ja')).map(c=>`<button class="row" data-act="open" data-id="${c.id}"><b>${esc(c.name)}</b><span class="mute">${ps.filter(p=>p.cid==c.id).length}枚</span></button>`).join('')||'<p class="mute">お客様がまだ登録されていません。</p>';
+ $('#app').innerHTML=`<button class="btn big pri" data-act="quick">写真を2枚選んで、すぐ比較</button><p class="mute">保存せずに比べられます。</p><h2>お客様の経過写真</h2><input class="inp" id="q" placeholder="お名前で検索" value="${esc(S.q)}"><div id="list">${lh()}</div><button class="btn big" data-act="newc">＋ お客様を登録</button>`;
+ $('#q').oninput=e=>{S.q=e.target.value;$('#list').innerHTML=lh()}},
+async cust(){const c=(await all('customers')).find(x=>x.id==S.cid),ps=(await all('photos')).filter(p=>p.cid==S.cid).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.visit-b.visit);
+ const vs=[...new Set(ps.map(p=>p.visit).filter(Boolean))].sort((a,b)=>a-b);
+ $('#app').innerHTML=`<h2 style="margin-top:0">${esc(c.name)} 様</h2>
+ <div class="bar"><button class="btn pri" data-act="cam">カメラで撮影</button><button class="btn pri" data-act="pick">アルバムから選ぶ（複数可）</button></div>
+ <div class="lbl">お客様メモ</div><textarea data-act="cmemo">${esc(c.memo||'')}</textarea>
+ ${ps.length>=2?`<button class="btn big pri" data-act="tl">経過一覧を作る（初回・3回目・6回目・12回目）</button>`:''}
+ ${vs.length>1?`<div class="lbl">初回と見比べる</div><div class="chips">${vs.slice(1).map(v=>`<button class="btn sm" data-act="chip" data-v="${v}">初回 → ${vname(v)}</button>`).join('')}</div>`:''}
+ <div class="lbl">写真をタップして2枚選ぶと、下に「比較する」が出ます（古い順に並びます）</div>
+ <div class="grid">${ps.map(p=>`<div class="card ${S.sel.includes(p.id)?'on':''}"><img src="${url(p.blob)}" data-act="sel" data-id="${p.id}" loading="lazy"><div class="meta">${p.date.replace(/-/g,'.')} ${vname(p.visit)}</div><textarea data-act="note" data-id="${p.id}" placeholder="施術内容・気づき">${esc(p.note)}</textarea><button class="lnk" data-act="delp" data-id="${p.id}">この写真を削除</button></div>`).join('')||'<p class="mute">写真を追加してください。</p>'}</div>
+ ${S.sel.length==2?'<button class="btn big pri" data-act="cmpsel" style="position:sticky;bottom:12px">選んだ2枚を比較する</button>':''}
+ <button class="btn big" data-act="delc" style="margin-top:40px">このお客様を削除</button>`},
+async cmp(){const c=C,seg=(k,o)=>`<div class="seg">${o.map(([v,t])=>`<button class="btn ${c[k]==v?'on':''}" data-act="set" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div>`,t=c['t'+c.tg],rg=(k,l,a,b,s)=>`<label class="rg">${l}<input type="range" data-k="${k}" min="${a}" max="${b}" step="${s}" value="${t[k]}"></label>`,ck=(k,l)=>`<label class="chk"><input type="checkbox" id="${k}" ${c[k]?'checked':''}>${l}</label>`;
+ $('#app').innerHTML=`<canvas id="cv"></canvas><div class="lbl">並べ方</div>${seg('mode',[['side','左右'],['stack','上下'],['slide','スライダー'],['over','重ねる']])}
+ ${c.mode=='over'?'<label class="rg">透明度<input type="range" id="op" min="0" max="1" step=".01" value="'+c.op+'"></label>':''}
+ ${c.mode=='slide'?`<div class="lbl">指でなぞると</div>${seg('ed',[['1','写真を動かす'],['0','境目を動かす']])}`:''}
+ <p class="mute">写真を指でドラッグして移動、2本指で拡大・回転（パソコンはホイールで拡大）。左右・上下並びでは、触れた側の写真が動きます。</p>
+ <div class="lbl">保存サイズ（2枚とも同じ大きさに揃います）</div>${seg('fmt',[['sq','正方形'],['p45','縦長 4:5'],['p916','縦長 9:16'],['wide','横長']])}
+ <div class="lbl">位置を合わせる写真</div>${seg('tg',[['a','Before'],['b','After']])}
+ ${rg('z','拡大・縮小',.5,3,.01)}${rg('x','左右の位置',-100,100,1)}${rg('y','上下の位置',-100,100,1)}${rg('r','角度',-45,45,.5)}
+ <div class="lbl">画像に入れる文字</div>${ck('sd','撮影日')}${ck('sv','施術回数')}${ck('lg','ロゴ')}<p class="mute">お客様のお名前は画像に入りません。</p>
+ <div class="lbl">位置合わせの目安</div>${ck('gd','ガイド線（中心・目・顎／保存画像には入りません）')}
+ <div class="bar"><button class="btn" data-act="swap">Before と After を入れ替え</button><button class="btn" data-act="reset">調整をリセット</button></div>
+ <button class="btn big pri" data-act="save">比較画像を保存</button>`;
+ paint();bindG($('#cv'),pickC,paint,doneC)}};
+function paint(ex){const cv=$('#cv'),[W,H]=FM[C.fmt];cv.width=W;cv.height=H;const g=cv.getContext('2d');draw(g,W,H,C);if(C.gd&&!ex)panels(C).forEach(r=>guide(g,...r))}
+async function openCmp(a,b){const bm=async p=>({...p,img:await createImageBitmap(p.blob)});C={A:await bm(a),B:await bm(b),mode:'slide',fmt:'sq',pos:.5,op:.5,tg:'a',ta:T(),tb:T(),sd:true,sv:true,lg:true,gd:true,ed:'1'};S.v='cmp';$('#back').hidden=false;await views.cmp()}
+/* ---------- 写真の追加ダイアログ ---------- */
+async function stage(files){files=[...files];if(!files.length)return;const ps=(await all('photos')).filter(p=>p.cid==S.cid),nx=Math.max(0,...ps.map(p=>p.visit||0))+1;
+ const d=$('#dlg');d.innerHTML=`<h2 style="margin-top:0">撮影日と施術回数</h2>${files.map((f,i)=>`<div class="st"><img src="${url(f)}"><div style="flex:1"><input type="date" value="${dstr(f.lastModified||Date.now())}"><input type="number" min="1" value="${nx+i}" placeholder="回数"></div></div>`).join('')}<div class="bar"><button class="btn" id="x">やめる</button><button class="btn pri" id="ok">保存する</button></div>`;d.showModal();
+ $('#x').onclick=()=>d.close();$('#ok').onclick=async()=>{const rows=[...d.querySelectorAll('.st')];for(let i=0;i<files.length;i++){const[i1,i2]=rows[i].querySelectorAll('input');await put('photos',{id:uid(),cid:S.cid,blob:files[i],date:i1.value,visit:+i2.value||0,note:''})}d.close();navigator.storage?.persist?.();views.cust()}}
+/* ---------- 設定・バックアップ・ロック ---------- */
+const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+async function settings(){const d=$('#dlg'),e=await navigator.storage?.estimate?.()||{};d.innerHTML=`<h2 style="margin-top:0">設定</h2><div class="lbl">閲覧制限（暗証番号）${localStorage.pin?'：設定中':''}</div><input class="inp" id="np" type="password" inputmode="numeric" placeholder="新しい暗証番号"><div class="bar" style="margin-top:8px"><button class="btn" id="sp">設定する</button><button class="btn" id="cp">解除</button></div>
+ <div class="lbl">バックアップ（機種変更・故障に備えて月1回を目安に）</div><div class="bar"><button class="btn" id="bk">保存する</button><button class="btn" id="rs">復元する</button></div><p class="mute">使用量：約 ${Math.round((e.usage||0)/1048576)}MB ／ 空き目安 ${Math.round(((e.quota||0)-(e.usage||0))/1048576)}MB<br>バックアップは個人情報です。保管場所にご注意ください。</p><button class="btn big" id="cl">閉じる</button>`;d.showModal();
+ $('#cl').onclick=()=>d.close();$('#sp').onclick=async()=>{const v=$('#np').value;if(v.length<4)return alert('4桁以上で入力してください');localStorage.pin=await sha(v);alert('設定しました');d.close()};$('#cp').onclick=()=>{delete localStorage.pin;alert('解除しました');d.close()};
+ $('#rs').onclick=()=>$('#frest').click();
+ $('#bk').onclick=async()=>{const cs=await all('customers'),ps=await all('photos');for(const p of ps)p.blob=await b64(p.blob);const bl=new Blob([JSON.stringify({v:1,cs,ps})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=`hidamari-backup-${dstr(Date.now())}.json`;a.click()}}
+$('#frest').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!confirm('バックアップを読み込みます（同じ写真は上書きされます）。よろしいですか？'))return;const j=JSON.parse(await f.text());for(const c of j.cs)await put('customers',c);for(const p of j.ps){p.blob=await (await fetch(p.blob)).blob();await put('photos',p)}$('#dlg').close();alert('復元しました');go('home')};
+const lock=()=>{if(localStorage.pin){$('#lock').style.display='flex';$('#pin').value=''}};
+document.addEventListener('visibilitychange',()=>document.hidden&&lock());
+/* ---------- 操作 ---------- */
+const A={
+ back:()=>go((S.v=='cmp'||S.v=='tl')&&S.cid?'cust':'home'),settings,
+ unlock:async()=>{if(await sha($('#pin').value)==localStorage.pin)$('#lock').style.display='none';else alert('暗証番号が違います')},
+ quick:()=>$('#fquick').click(),cam:()=>$('#fcam').click(),pick:()=>$('#fpick').click(),
+ newc:async()=>{const n=prompt('お客様のお名前');if(n?.trim()){await put('customers',{id:uid(),name:n.trim(),memo:''});go('home')}},
+ open:e=>{S.cid=e.dataset.id;S.sel=[];go('cust')},
+ sel:e=>{const i=S.sel.indexOf(e.dataset.id);i>=0?S.sel.splice(i,1):(S.sel.length>=2&&S.sel.shift(),S.sel.push(e.dataset.id));views.cust()},
+ cmpsel:async()=>{const ps=(await all('photos')).filter(p=>S.sel.includes(p.id)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.visit-b.visit);openCmp(ps[0],ps[1])},
+ chip:async e=>{const ps=(await all('photos')).filter(p=>p.cid==S.cid).sort((a,b)=>a.date<b.date?-1:1),a=ps.find(p=>p.visit),b=ps.filter(p=>p.visit==e.dataset.v).pop();openCmp(a,b)},
+ delp:async e=>{if(confirm('この写真を削除します。元に戻せません。よろしいですか？')){await del('photos',e.dataset.id);S.sel=S.sel.filter(x=>x!=e.dataset.id);views.cust()}},
+ delc:async()=>{if(confirm('このお客様と全ての写真を削除します。元に戻せません。よろしいですか？')){for(const p of(await all('photos')).filter(p=>p.cid==S.cid))await del('photos',p.id);await del('customers',S.cid);go('home')}},
+ set:e=>{C[e.dataset.k]=e.dataset.v;views.cmp()},swap:()=>{[C.A,C.B]=[C.B,C.A];[C.ta,C.tb]=[C.tb,C.ta];views.cmp()},reset:()=>{C.ta=T();C.tb=T();views.cmp()},
+ saveRaw:()=>$('#cv').toBlob(async b=>{const f=new File([b],`keika-${dstr(Date.now())}.jpg`,{type:'image/jpeg'});if(navigator.canShare?.({files:[f]}))try{return await navigator.share({files:[f]})}catch(e){if(e.name=='AbortError')return}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()},'image/jpeg',.92)};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(t&&A[t.dataset.act])A[t.dataset.act](t)});
+document.addEventListener('change',async e=>{const t=e.target,a=t.dataset.act;
+ if(a=='note'){const p=(await all('photos')).find(x=>x.id==t.dataset.id);p.note=t.value;put('photos',p)}
+ if(a=='cmemo'){const c=(await all('customers')).find(x=>x.id==S.cid);c.memo=t.value;put('customers',c)}
+ if(['sd','sv','lg','gd'].includes(t.id)){C[t.id]=t.checked;paint()}
+ if(t.id=='fcam'||t.id=='fpick'){stage(t.files);t.value=''}
+ if(t.id=='fquick'){const f=[...t.files];t.value='';if(f.length!=2)return alert('写真を2枚だけ選んでください（1枚目がBefore）');S.cid=null;const m=x=>({blob:x,date:dstr(x.lastModified),visit:0});openCmp(m(f[0]),m(f[1]))}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id=='op'){C.op=+t.value;paint()}else if(t.dataset.k&&t.type=='range'){C['t'+C.tg][t.dataset.k]=+t.value;paint()}});
+
+/* ---------- 経過一覧（3〜4枚を横並びで1枚に） ---------- */
+const TL_STEPS=[1,3,6,12];
+const TF={sq:[1080,1080],p45:[1080,1350],wide:[1920,1000]};
+function tlPaint(ex){const cv=$('#cv'),[W,H]=TF[Tm.fmt],g=cv.getContext('2d'),its=Tm.items.filter(i=>i.on);cv.width=W;cv.height=H;
+ g.fillStyle='#FAF6EE';g.fillRect(0,0,W,H);Tm.rects=[];const n=its.length;if(!n)return;
+ const gap=10,fs=Math.round(Math.min(W/n,H)*.07),top=Tm.lg?Math.round(fs*2.6):0;
+ const cols=(Tm.fmt=='wide'||n<=2)?n:(n==4?2:n),rows=Math.ceil(n/cols),cw=(W-gap*(cols-1))/cols,ch=(H-top-gap*(rows-1))/rows;
+ its.forEach((it,k)=>{const cx=(k%cols)*(cw+gap),cy=top+Math.floor(k/cols)*(ch+gap);cover(g,it.img,cx,cy,cw,ch,it.t);Tm.rects.push({x:cx,y:cy,w:cw,h:ch,i:Tm.items.indexOf(it)});if(Tm.gd&&!ex)guide(g,cx,cy,cw,ch);
+  const a=[];if(Tm.sv)a.push(vname(it.visit));if(Tm.sd&&it.date)a.push(it.date.replace(/-/g,'.'));
+  if(a.length)pill(g,a.join('  '),cx+fs*.5,cy+fs*.5,'l',fs)});
+ if(Tm.lg){g.fillStyle='#3A332B';g.font=`600 ${fs*1.1}px "Hiragino Mincho ProN","Yu Mincho",serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('陽だまり鍼灸院  emu. by hidamari',W/2,top/2);g.textAlign='left'}}
+views.tl=async()=>{const m=Tm,seg=(k,o)=>`<div class="seg">${o.map(([v,t])=>`<button class="btn ${m[k]==v?'on':''}" data-act="tset" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div>`,
+ it=m.items[m.cur]||m.items[0],rg=(k,l,a,b,st)=>`<label class="rg">${l}<input type="range" data-tk="${k}" min="${a}" max="${b}" step="${st}" value="${it.t[k]}"></label>`,
+ ck=(k,l)=>`<label class="chk"><input type="checkbox" id="t_${k}" ${m[k]?'checked':''}>${l}</label>`;
+ $('#app').innerHTML=`<canvas id="cv"></canvas>
+ <div class="lbl">載せる回数（タップで入れ替え）</div><div class="seg">${m.items.map((i,k)=>`<button class="btn ${i.on?'on':''}" data-act="ttog" data-k="${k}">${vname(i.visit)}</button>`).join('')}</div>
+ <div class="lbl">保存サイズ</div>${seg('fmt',[['sq','正方形'],['p45','縦長 4:5'],['wide','横長']])}
+ <div class="lbl">位置を合わせる写真</div><div class="seg">${m.items.filter(i=>i.on).map(i=>`<button class="btn ${m.items[m.cur]===i?'on':''}" data-act="tcur" data-k="${m.items.indexOf(i)}">${vname(i.visit)}</button>`).join('')}</div>
+ ${rg('z','拡大・縮小',.5,3,.01)}${rg('x','左右の位置',-100,100,1)}${rg('y','上下の位置',-100,100,1)}${rg('r','角度',-45,45,.5)}
+ <div class="lbl">画像に入れる文字</div>${ck('sd','撮影日')}${ck('sv','施術回数')}${ck('lg','ロゴ')}<p class="mute">お客様のお名前は画像に入りません。</p>
+ <div class="lbl">位置合わせの目安</div>${ck('gd','ガイド線（保存画像には入りません）')}
+ <p class="mute">写真を指でドラッグして移動、2本指で拡大・回転できます。触れた写真が動きます。</p>
+ <button class="btn big pri" data-act="tsave">経過一覧を保存</button>`;tlPaint();bindG($('#cv'),pickT,tlPaint,doneT)};
+let Tm=null;
+Object.assign(A,{
+ tl:async()=>{const ps=(await all('photos')).filter(p=>p.cid==S.cid&&p.visit),items=[];
+  for(const v of TL_STEPS){const c=ps.filter(p=>p.visit==v).sort((a,b)=>a.date<b.date?1:-1)[0];if(c)items.push({...c,img:await createImageBitmap(c.blob),t:T(),on:true})}
+  if(items.length<2)return alert('初回・3回目・6回目・12回目のうち、2回分以上の写真が必要です。写真の施術回数を確認してください。');
+  Tm={items,cur:0,fmt:'sq',sd:true,sv:true,lg:true,gd:true};S.v='tl';$('#back').hidden=false;views.tl()},
+ tset:e=>{Tm[e.dataset.k]=e.dataset.v;views.tl()},
+ ttog:e=>{const it=Tm.items[+e.dataset.k];if(it.on&&Tm.items.filter(i=>i.on).length<=2)return;it.on=!it.on;if(!Tm.items[Tm.cur].on)Tm.cur=Tm.items.findIndex(i=>i.on);views.tl()},
+ tcur:e=>{Tm.cur=+e.dataset.k;views.tl()},
+ tsaveRaw:()=>$('#cv').toBlob(async b=>{const f=new File([b],`keika-ichiran-${dstr(Date.now())}.jpg`,{type:'image/jpeg'});if(navigator.canShare?.({files:[f]}))try{return await navigator.share({files:[f]})}catch(e){if(e.name=='AbortError')return}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()},'image/jpeg',.92)});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.tk){Tm.items[Tm.cur].t[t.dataset.tk]=+t.value;tlPaint()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id&&t.id.startsWith('t_')){Tm[t.id.slice(2)]=t.checked;tlPaint()}});
+
+
+/* ---------- 指で直接動かす・ガイド線 ---------- */
+const cl=(v,a,b)=>Math.min(b,Math.max(a,v));
+const panels=c=>{const[W,H]=FM[c.fmt],q=8;return c.mode=='side'?[[0,0,(W-q)/2,H],[(W-q)/2+q,0,(W-q)/2,H]]:c.mode=='stack'?[[0,0,W,(H-q)/2],[0,(H-q)/2+q,W,(H-q)/2]]:[[0,0,W,H]]};
+function guide(g,x,y,w,h){g.save();g.beginPath();g.rect(x,y,w,h);g.clip();const lw=Math.max(2,w*.004);g.setLineDash([lw*5,lw*4]);
+ const ln=(a,b,c,d)=>{g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=lw*2.2;g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke();g.strokeStyle='#7C6446';g.lineWidth=lw;g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()};
+ ln(x+w/2,y,x+w/2,y+h);ln(x,y+h*.4,x+w,y+h*.4);ln(x,y+h*.72,x+w,y+h*.72);g.restore()}
+function bindG(cv,pick,repaint,done){const P=new Map();let tgt=null,last=null;
+ const pt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}};
+ const info=()=>{const a=[...P.values()];return a.length==2?{d:Math.hypot(a[1].x-a[0].x,a[1].y-a[0].y)||1,a:Math.atan2(a[1].y-a[0].y,a[1].x-a[0].x)}:null};
+ cv.onpointerdown=e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}const p=pt(e);P.set(e.pointerId,p);if(P.size==1){tgt=pick(p.x,p.y);if(tgt&&tgt.div){tgt.set(p.x);repaint()}}last=info()};
+ cv.onpointermove=e=>{if(!P.has(e.pointerId)||!tgt)return;const o=P.get(e.pointerId),p=pt(e);P.set(e.pointerId,p);
+  if(tgt.div){tgt.set(p.x);repaint();return}
+  const t=tgt.t;if(P.size==1){t.x=cl(t.x+(p.x-o.x)/tgt.w*100,-100,100);t.y=cl(t.y+(p.y-o.y)/tgt.h*100,-100,100)}
+  else if(P.size==2){const n=info();if(last){t.z=cl(t.z*n.d/last.d,.5,3);t.r=cl(t.r+(n.a-last.a)*180/Math.PI,-45,45)}last=n}
+  repaint()};
+ cv.onpointerup=cv.onpointercancel=e=>{P.delete(e.pointerId);last=info();if(!P.size){if(tgt&&!tgt.div)done(tgt);tgt=null}};
+ cv.onwheel=e=>{const p=pt(e),t=pick(p.x,p.y);if(t&&t.t){e.preventDefault();t.t.z=cl(t.t.z*(e.deltaY<0?1.06:.94),.5,3);repaint();done(t)}}}
+function pickC(x,y){const c=C;if(c.mode=='slide'&&c.ed=='0')return{div:1,set:v=>{c.pos=cl(v/FM[c.fmt][0],0,1)}};
+ const ps=panels(c);let i=0;if(ps.length==2)i=(c.mode=='side'?x>FM[c.fmt][0]/2:y>FM[c.fmt][1]/2)?1:0;const k=ps.length==2?(i?'b':'a'):c.tg;return{t:c['t'+k],w:ps[i][2],h:ps[i][3],k}}
+function doneC(t){if(t.k!==C.tg){C.tg=t.k;views.cmp()}else document.querySelectorAll('input[data-k]').forEach(i=>i.value=t.t[i.dataset.k])}
+function pickT(x,y){const r=(Tm.rects||[]).find(r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h);return r?{t:Tm.items[r.i].t,w:r.w,h:r.h,k:r.i}:null}
+function doneT(t){if(t.k!==Tm.cur){Tm.cur=t.k;views.tl()}else document.querySelectorAll('input[data-tk]').forEach(i=>i.value=t.t[i.dataset.tk])}
+Object.assign(A,{save:()=>{paint(1);A.saveRaw();paint()},tsave:()=>{tlPaint(1);A.tsaveRaw();tlPaint()}});
+/* ---------- 起動 ---------- */
+(()=>{const c=document.createElement('canvas');c.width=c.height=180;const g=c.getContext('2d');g.fillStyle='#FAF6EE';g.fillRect(0,0,180,180);g.fillStyle='#C9A978';g.beginPath();g.arc(90,90,48,0,7);g.fill()})();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+lock();go('home');
+</script></body></html>
